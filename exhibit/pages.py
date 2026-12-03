@@ -15,6 +15,7 @@ def handover_form(db, fields):
 
 def render_archive_record(handover):
     snapshot = handover.snapshot
+    piece = snapshot.piece
     body = identifier('交展号', 'handover-id', handover.id)
     body += f'<h2>{h(snapshot.revision.name)}</h2>'
     body += identifier('冻结修订号', 'revision-id', snapshot.revision.id)
@@ -23,7 +24,29 @@ def render_archive_record(handover):
         (column, base, observed) for column, (base, observed) in
         enumerate(zip(snapshot.revision.row.cells, snapshot.inspection.observed.cells, strict=True), 1)
     ))
-    body += '<h2>原制作单</h2>' + render_production_ticket(build_production_ticket(snapshot.piece))
+    if piece.protected_run:
+        protected = ','.join(str(column) for column in piece.protected) or '无'
+        body += f'<h2>保护作业</h2><p>保护作业 · 冻结保护列 {protected} · 每件至多开一次现场</p>'
+        evidence = snapshot.evidence or {}
+        if evidence:
+            body += table(('现场依据', '读数'), (
+                ('所据现场号', evidence.get('cycle_id')),
+                ('验收所据现场号', evidence.get('inspection_cycle_id')),
+                ('现场状态', evidence.get('state')),
+                ('开放起点已覆盖', '是' if evidence.get('open_point_covered') else '否'),
+                ('整程依据完整', '是' if evidence.get('complete') else '否'),
+                ('压痕纸接触列', ','.join(map(str, evidence.get('paper_marks') or [])) or '—'),
+                ('实际接触列', ','.join(map(str, evidence.get('contacted') or [])) or '—'),
+                ('被挡列', ','.join(map(str, evidence.get('blocked') or [])) or '—'),
+            ))
+            if evidence.get('attempts'):
+                body += table(('次', '请求', '被挡', '接触'), (
+                    (index, ','.join(map(str, item['requested'])),
+                     ','.join(map(str, item['blocked'])) or '—',
+                     ','.join(map(str, item['contacted'])) or '—')
+                    for index, item in enumerate(evidence['attempts'], 1)
+                ))
+    body += '<h2>原制作单</h2>' + render_production_ticket(build_production_ticket(piece))
     body += identifier('合格验收号', 'inspection-id', snapshot.inspection.id)
     return body
 

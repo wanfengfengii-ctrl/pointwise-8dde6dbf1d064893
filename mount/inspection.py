@@ -18,6 +18,7 @@ class InspectionRecord:
     piece_id: int
     revision_id: int
     observed: LetterRow
+    cycle_id: int | None = None
 
 
 def compare_observed_row(expected, report):
@@ -33,20 +34,25 @@ def initialize_inspections(db):
         id INTEGER PRIMARY KEY,
         piece_id INTEGER NOT NULL REFERENCES fabrication_pieces(id),
         revision_id INTEGER NOT NULL REFERENCES artwork_revisions(id),
-        observed TEXT NOT NULL
+        observed TEXT NOT NULL,
+        cycle_id INTEGER
     )''')
+    columns = {row['name'] for row in db.execute('PRAGMA table_info(mount_inspections)')}
+    if 'cycle_id' not in columns:
+        db.execute('ALTER TABLE mount_inspections ADD COLUMN cycle_id INTEGER')
     db.execute('CREATE INDEX IF NOT EXISTS mount_inspections_piece ON mount_inspections (piece_id, id)')
 
 
-def insert_inspection(db, piece_id, revision_id, observed):
-    cursor = db.execute('INSERT INTO mount_inspections (piece_id, revision_id, observed) VALUES (?, ?, ?)',
-                        (piece_id, revision_id, json.dumps(observed.cells, ensure_ascii=False)))
-    return InspectionRecord(cursor.lastrowid, piece_id, revision_id, observed)
+def insert_inspection(db, piece_id, revision_id, observed, cycle_id=None):
+    cursor = db.execute('''INSERT INTO mount_inspections (piece_id, revision_id, observed, cycle_id)
+                           VALUES (?, ?, ?, ?)''',
+                        (piece_id, revision_id, json.dumps(observed.cells, ensure_ascii=False), cycle_id))
+    return InspectionRecord(cursor.lastrowid, piece_id, revision_id, observed, cycle_id)
 
 
 def _read_inspection(entry):
     return InspectionRecord(entry['id'], entry['piece_id'], entry['revision_id'],
-                            LetterRow(tuple(json.loads(entry['observed']))))
+                            LetterRow(tuple(json.loads(entry['observed']))), entry['cycle_id'])
 
 
 def get_inspection(db, inspection_id):

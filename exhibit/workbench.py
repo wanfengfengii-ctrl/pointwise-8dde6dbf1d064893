@@ -15,6 +15,8 @@ from fabrication.pages import issue_form, pickup_form, submit_issue, submit_pick
 from fabrication.register import initialize_fabrication
 from mount.inspection import initialize_inspections
 from mount.pages import inspection_form, inspection_status_page, submit_inspection
+from press.pages import press_run_page, submit_close, submit_open, submit_press
+from press.store import initialize_press_records
 from proof.drafts import initialize_proofs
 from proof.pages import proof_form, submit_proof_confirmation, submit_proof_preview
 from workshop_db import BusinessError, connect, write_transaction
@@ -30,6 +32,7 @@ def initialize_workbench(db_path):
         initialize_fabrication(db)
         initialize_inspections(db)
         initialize_exhibit_register(db)
+        initialize_press_records(db)
 
 
 def _home(db, fields):
@@ -56,6 +59,10 @@ _ROUTES = {
     ('GET', '/inspection'): inspection_form,
     ('POST', '/inspection'): submit_inspection,
     ('GET', '/status'): inspection_status_page,
+    ('GET', '/press-run'): press_run_page,
+    ('POST', '/press-run/open'): submit_open,
+    ('POST', '/press-run/press'): submit_press,
+    ('POST', '/press-run/close'): submit_close,
     ('GET', '/handover'): handover_form,
     ('POST', '/handover'): submit_handover,
     ('GET', '/archive'): archive_page,

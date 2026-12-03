@@ -32,6 +32,24 @@ def integer(fields, name, *, optional=False):
     return value
 
 
+_TRUE_FLAGS = ('1', 'true', 'on', 'yes')
+
+
+def boolean(fields, name, *, default=False):
+    value = fields.get(name)
+    if value is None or value == '':
+        return default
+    if value is True or (type(value) is int and value == 1):
+        return True
+    if value is False or (type(value) is int and value == 0):
+        return False
+    if isinstance(value, str) and value.lower() in _TRUE_FLAGS:
+        return True
+    if isinstance(value, str) and value.lower() in ('0', 'false', 'off', 'no'):
+        return False
+    raise BusinessError(422, 'invalid_boolean', '开关字段须填写 1 或 0。', field=name)
+
+
 def url(path, **query):
     return path + ('?' + urlencode(query) if query else '')
 
@@ -82,7 +100,7 @@ def error_page(error):
 
 _NAV = (
     ('登记', '/artwork'), ('改稿与发布', '/draft'), ('校样', '/proof'),
-    ('签片', '/issue'), ('领片', '/pickup'), ('实覆', '/inspection'),
+    ('签片', '/issue'), ('领片', '/pickup'), ('保护试压', '/press-run'), ('实覆', '/inspection'),
     ('验收状态', '/status'), ('交展', '/handover'), ('查档', '/archive'),
 )
 

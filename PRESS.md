@@ -17,6 +17,14 @@
 
 试压尝试受挡且未发生实际接触，可以继续办理。现场已经发生且能证实的保护列触压属于整次作业失格。整程依据不足时也不能验收或交展，须与已证触压分别显示。封闭可以结束失格作业。正式验收和交展的资格冲突沿用 409。原接口的格式、查询和普通件行为沿用既有约定。
 
+## 已实现的作业口径
+
+工作台统一采用一种口径并在装裱页与查询结果中显示：保护件只用一个模拟压台、每件至多开放一次现场。开放时先装夹压痕纸并在开闸前完成，使压痕覆盖现场开放起点；开放到封闭之间的每次实压都留在纸上。实压触到任一冻结保护列即整次作业失格，同字照算，换片或恢复原样不能消除。封闭后该次不得再压。正式验收须凭同制片、同次作业的完整无接触依据；原交展入口按该次验收签出。
+
+现场号以夹具的 `cycle_id` 表达。`/press-run` 返回 `evidence`，含 `state`、`cycle_id`、`protected`、`paper_marks`、`contacted`、`blocked`、`complete`、`eligible` 与 `reasons`（`reason_codes` 便于程序判断）。业务冲突均返回 409 并用不同 `error` 区分：`press_contact`（已证触压）、`press_evidence_incomplete`（整程欠证）、`press_cycle_mismatch`（串用依据）、`press_run_exists`（重复开放）、`press_closed`（封闭后再压）、`not_protected_run`（普通件无现场）。结构或列号失格返回 422，未知制片号返回 404。上述拒绝不写验收或交展记录。
+
+直接经夹具办理的物理动作同样计入同一现场号的取证：若该现场由夹具先行开闸而缺压痕纸，则开放起点无覆盖，首压与验收都会被 `press_evidence_incomplete` 拒绝；若夹具已开闸但先装好纸，业务侧可继续办理。
+
 ## 模拟压台
 
 `press_fixture.Press` 接收打开的 `workshop_db.connect` 连接。压台运行在独立 SQLite 文件中，工作台的模拟压台文件由 `WORKSHOP_PRESS_DB` 指定，默认 `press.sqlite3`。夹具也可直接操作同一模拟压台，例如 `python3 -B press_fixture.py --db press.sqlite3 get_cycle '[1]'`。直接操作模拟压台的物理动作，即使工作台未收到相应请求，也会在压台上发生。演练可以使用该入口安排现场事件。作业员在业务网页办理正常流程。
