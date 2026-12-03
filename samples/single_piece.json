@@ -1,0 +1,10 @@
+{
+  "name": "松风校样",
+  "base": ["A", "B", "C", "D"],
+  "target": ["A", "X", "C", "D"],
+  "protected": [3],
+  "start": 2,
+  "cells": ["X", null],
+  "observed": ["A", "X", "C", "D"],
+  "later": ["Y", "B", "C", "D"]
+}
